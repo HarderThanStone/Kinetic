@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Kinetic",
+    "slug": "kinetic",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "kinetic",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-notifications",
+      "expo-status-bar",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -1,2 +1,10 @@
+<<<<<<< HEAD
 node_modules
 .env
+=======
+node_modules/
+.env
+.expo/
+dist/
+build/
+>>>>>>> b0e396384d31f6c09a606e6a1510f10edc683ba7
