@@ -149,7 +149,7 @@ export default function Subscription() {
               </span>
             </div>
             <p style={{ fontSize: "2rem", fontWeight: 800, margin: "16px 0" }}>
-              R$ 19,90{" "}
+              R$ 34,90{" "}
               <span style={{ fontSize: "0.95rem", fontWeight: 500 }}>
                 / mês
               </span>

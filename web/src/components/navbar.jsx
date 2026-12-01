@@ -1,8 +1,10 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import "./navbar.css";
 
 export default function Navbar() {
   const navigate = useNavigate();
+  useLocation();
+
   const token = localStorage.getItem("kinetic_token");
 
   function handleLogout() {
@@ -27,7 +29,7 @@ export default function Navbar() {
             to="/"
             className={({ isActive }) => (isActive ? "active" : "")}
           >
-            Início
+            Inícios
           </NavLink>
           <NavLink
             to="/subscription"
