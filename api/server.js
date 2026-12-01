@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import authRouter from "./auth.js";
 import authMiddleware from "./authMiddleware.js";
 import perfilRouter from "./Rotas/perfil.js";
+import appRouter from "./Rotas/app.js";
 
 const app = express();
 
@@ -33,6 +34,7 @@ app.get("/servidor", (req, res) => {
 });
 
 app.use("/perfil", authMiddleware, perfilRouter);
+app.use(authMiddleware, appRouter);
 
 app.use((req, res) => {
     return res.status(404).json({

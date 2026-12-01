@@ -173,4 +173,56 @@ router.post("/login", async (req, res) => {
     }
 });
 
+const tentativasRedefinicao = new Map();
+
+function liberarTentativa(chave) {
+    const agora = Date.now();
+    const recentes = (tentativasRedefinicao.get(chave) || []).filter((t) => agora - t < 15 * 60 * 1000);
+    if (recentes.length >= 5) {
+        tentativasRedefinicao.set(chave, recentes);
+        return false;
+    }
+    recentes.push(agora);
+    tentativasRedefinicao.set(chave, recentes);
+    return true;
+}
+
+const soDigitos = (valor) => String(valor ?? "").replace(/\D/g, "");
+
+// Redefinição de senha confirmando e-mail + telefone cadastrados (sem serviço de e-mail).
+router.post("/redefinir-senha", async (req, res) => {
+    try {
+        const { email, telefone, novaSenha } = req.body || {};
+
+        if (typeof email !== "string" || !email.trim() || !telefone || typeof novaSenha !== "string") {
+            return res.status(400).json({ erro: "Informe e-mail, telefone e a nova senha." });
+        }
+
+        if (novaSenha.length < 8) {
+            return res.status(400).json({ erro: "A nova senha deve ter pelo menos 8 caracteres." });
+        }
+
+        const emailNormalizado = email.trim().toLowerCase();
+
+        if (!liberarTentativa(`${req.ip}|${emailNormalizado}`)) {
+            return res.status(429).json({ erro: "Muitas tentativas. Aguarde alguns minutos e tente novamente." });
+        }
+
+        const usuario = await Usuario.findOne({ email: emailNormalizado }).select("+senhaHash");
+        const digitos = soDigitos(telefone);
+
+        if (!usuario || digitos.length < 10 || soDigitos(usuario.telefone) !== digitos) {
+            return res.status(400).json({ erro: "Os dados informados não conferem com o cadastro." });
+        }
+
+        usuario.senhaHash = await bcrypt.hash(novaSenha, 10);
+        await usuario.save();
+
+        return res.json({ mensagem: "Senha redefinida com sucesso." });
+    } catch (err) {
+        console.error("Erro ao redefinir senha:", err.message);
+        return res.status(500).json({ erro: "Não foi possível redefinir a senha." });
+    }
+});
+
 export default router;

@@ -13,6 +13,8 @@ const usuariosSchema = new mongoose.Schema(
         },
         idade: { type: Number, required: true, min: 1, max: 100
         },
+        cidade: { type: String, trim: true, maxlength: 80
+        },
 
          perfil: {
             objetivo: {type: String, enum: OBJETIVOS},
