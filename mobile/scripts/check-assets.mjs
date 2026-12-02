@@ -31,7 +31,7 @@ function resolveLocalImport(importer, specifier) {
 
 walk(sourceRoot);
 const errors = [];
-const importPattern = /(?:require\(\s*|from\s+["']|import\s+["'])([.@][^"']+|@\/[^"']+)["']/g;
+const importPattern = /(?:require\(\s*|from\s+["']|import\s+["'])(\.[^"']*|@\/[^"']+)["']/g;
 
 for (const file of files) {
   const content = fs.readFileSync(file, "utf8");
