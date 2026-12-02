@@ -8,7 +8,8 @@ import Exercicios from "../models/Exercicios.js";
 import Usuario from "../usuarios.js";
 import { tratarErro } from "../utils/erros.js";
 import { diaLocal, inicioDoDia, fimDoDia, inicioDaSemana, somarDias, listarDias, diaDaSemana } from "../utils/datas.js";
-import { TIPO_ATIVIDADE, INTENSIDADE, TIPOS_META, PERIODOS_META, TIPOS_LEMBRETE, OBJETIVOS, NIVEIS, DEFICIENCIAS, RESTRICOES } from "../constantes.js";
+import { TIPO_ATIVIDADE, INTENSIDADE, TIPOS_META, PERIODOS_META, TIPOS_LEMBRETE, OBJETIVOS, NIVEIS, DEFICIENCIAS, RESTRICOES, CATEGORIAS_EXERCICIOS } from "../constantes.js";
+import { CATALOGO_EXERCICIOS, exercicioCompativel, justificativaExercicio } from "../utils/catalogoExercicios.js";
 
 const router = express.Router();
 
@@ -293,6 +294,40 @@ router.get("/progresso/historico", async (req, res) => {
     return res.json({ periodo, dias: porDia, atividades, totalMinutos: porDia.reduce((total, item) => total + item.minutos, 0), totalTela: porDia.reduce((total, item) => total + item.tempoTelaMin, 0), totalPausas: porDia.reduce((total, item) => total + item.pausas, 0), totalDuracaoPausas: porDia.reduce((total, item) => total + item.duracaoPausasMin, 0), deslocamento });
   } catch (err) {
     return tratarErro(res, err, "Não foi possível carregar o histórico.");
+  }
+});
+
+router.get("/exercicios", async (req, res) => {
+  try {
+    const usuario = await Usuario.findById(req.usuario.sub).select("perfil condicoes acessibilidade").lean();
+    if (!usuario) return res.status(404).json({ erro: "Usuário não encontrado." });
+
+    const nivel = NIVEIS.includes(usuario.perfil?.nivel) ? usuario.perfil.nivel : "iniciante";
+    const categoria = CATEGORIAS_EXERCICIOS.includes(req.query.categoria) ? req.query.categoria : null;
+    const condicoes = {
+      deficiencias: usuario.condicoes?.deficiencias || [],
+      restricoes: usuario.condicoes?.restricoes || []
+    };
+    const niveisPermitidos = nivel === "avancado" ? ["iniciante", "intermediario", "avancado"] : nivel === "intermediario" ? ["iniciante", "intermediario"] : ["iniciante"];
+    const cadastrados = await Exercicios.find({ nivel: { $in: niveisPermitidos } }).lean();
+    const porNome = new Map([...CATALOGO_EXERCICIOS, ...cadastrados].map((item) => [item.nome, item]));
+    const itens = [...porNome.values()]
+      .filter((item) => niveisPermitidos.includes(item.nivel))
+      .filter((item) => !categoria || item.categoria === categoria)
+      .filter((item) => exercicioCompativel(item, condicoes))
+      .map((item) => ({ ...item, compatibilidade: justificativaExercicio(item, condicoes) }));
+
+    return res.json({
+      nivel,
+      objetivo: usuario.perfil?.objetivo || "reduzir_sedentarismo",
+      deficiencias: condicoes.deficiencias,
+      restricoes: condicoes.restricoes,
+      observacao: "A lista considera as condições informadas no seu perfil. Ela é educativa e não substitui avaliação de um profissional de saúde.",
+      itens,
+      total: itens.length
+    });
+  } catch (err) {
+    return tratarErro(res, err, "Não foi possível carregar os exercícios compatíveis.");
   }
 });
 
