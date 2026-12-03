@@ -28,3 +28,11 @@ export const TIPOS_LEMBRETE = ["atividade", "pausa", "meta", "geral"];
 
 export const REGEX_HORARIO = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const REGEX_DIA = /^\d{4}-\d{2}-\d{2}$/;
+
+export const TIPOS_DALTONISMO = ["Protanopia", "Deuteranopia", "Tritanopia", "Acromatopsia"];
+export const TIPOS_DEFICIENCIA_FISICA = ["Paraplegia", "Tetraplegia", "Hemiplegia", "Paralisia cerebral", "Mobilidade reduzida", "Nanismo", "Outra deficiência física"];
+export const FREQUENCIAS_SEMANAIS = [0, 1, 2, 3, 4, 5, 6, 7];
+export const MINUTOS_SEMANAIS = [0, 30, 90, 150, 240];
+export const DIAS_DISPONIVEIS = [0, 1, 2, 3, 4, 5, 6];
+export const DURACOES_PREFERIDAS = [5, 10, 20, 30, 45];
+export const POSICOES_PREFERIDAS = ["sentado", "em_pe", "variada"];

@@ -1,7 +1,6 @@
 import express from "express";
 import bcrypt from "bcryptjs";
-import { validarSenha, hashSenha, HASH_FALSO } from "./utils/senha.js";
-import { emitirToken } from "./utils/token.js";
+import jwt from "jsonwebtoken";
 import Usuario from "./usuarios.js";
 
 const router = express.Router();
@@ -27,10 +26,10 @@ router.post("/cadastro", async (req, res) => {
             });
         }
 
-        const erroSenha = validarSenha(senha);
-
-        if (erroSenha) {
-            return res.status(400).json({ erro: erroSenha });
+        if (senha.length < 8) {
+            return res.status(400).json({
+                erro: "A senha deve ter pelo menos 8 caracteres."
+            });
         }
 
         const emailNormalizado = email.trim().toLowerCase();
@@ -63,7 +62,7 @@ router.post("/cadastro", async (req, res) => {
             });
         }
 
-        const senhaHash = await hashSenha(senha);
+        const senhaHash = await bcrypt.hash(senha, 10);
 
         const usuario = await Usuario.create({
             nome: nome.trim(),
@@ -100,61 +99,77 @@ router.post("/cadastro", async (req, res) => {
     }
 });
 
-const MAX_TENTATIVAS = 5;
-const BLOQUEIO_MIN = 15;
-
 router.post("/login", async (req, res) => {
     try {
-        const { email, senha } = req.body || {};
+        const { email, senha } = req.body;
 
-        if (typeof email !== "string" || typeof senha !== "string" || !email.trim() || !senha) {
-            return res.status(400).json({ erro: "Informe o e-mail e a senha." });
+        if (
+            typeof email !== "string" ||
+            typeof senha !== "string" ||
+            !email.trim() ||
+            !senha
+        ) {
+            return res.status(400).json({
+                erro: "Informe o e-mail e a senha."
+            });
+        }
+
+        const usuario = await Usuario.findOne({
+            email: email.trim().toLowerCase()
+        }).select("+senhaHash");
+
+        if (!usuario) {
+            return res.status(401).json({
+                erro: "E-mail ou senha inválidos."
+            });
+        }
+
+        const senhaConfere = await bcrypt.compare(
+            senha,
+            usuario.senhaHash
+        );
+
+        if (!senhaConfere) {
+            return res.status(401).json({
+                erro: "E-mail ou senha inválidos."
+            });
         }
 
         if (!process.env.JWT_SECRET) {
             console.error("JWT_SECRET não configurado.");
-            return res.status(500).json({ erro: "Erro de configuração do servidor." });
-        }
 
-        const usuario = await Usuario.findOne({ email: email.trim().toLowerCase() })
-            .select("+senhaHash +tentativasLogin +bloqueadoAte +sessaoVersao");
-
-        if (usuario?.bloqueadoAte && usuario.bloqueadoAte > new Date()) {
-            const minutos = Math.ceil((usuario.bloqueadoAte - Date.now()) / 60000);
-            return res.status(429).json({
-                erro: `Muitas tentativas incorretas. Tente novamente em ${minutos} minuto(s) ou redefina sua senha.`
+            return res.status(500).json({
+                erro: "Erro de configuração do servidor."
             });
         }
 
-        // Compara sempre, mesmo sem usuário, para não revelar quais e-mails existem pelo tempo de resposta.
-        const senhaConfere = await bcrypt.compare(senha, usuario?.senhaHash || HASH_FALSO);
-
-        if (!usuario || !senhaConfere) {
-            if (usuario) {
-                const tentativas = (usuario.tentativasLogin || 0) + 1;
-                const bloquear = tentativas >= MAX_TENTATIVAS;
-                await Usuario.updateOne(
-                    { _id: usuario._id },
-                    bloquear
-                        ? { tentativasLogin: 0, bloqueadoAte: new Date(Date.now() + BLOQUEIO_MIN * 60000) }
-                        : { tentativasLogin: tentativas }
-                );
+        const token = jwt.sign(
+            {
+                sub: usuario._id.toString(),
+                email: usuario.email
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: "1h",
+                issuer: "kinetic-api",
+                audience: "kinetic-app"
             }
-            return res.status(401).json({ erro: "E-mail ou senha inválidos." });
-        }
-
-        await Usuario.updateOne(
-            { _id: usuario._id },
-            { tentativasLogin: 0, $unset: { bloqueadoAte: "" }, acessoAnteriorEm: usuario.ultimoAcessoEm || null, ultimoAcessoEm: new Date() }
         );
 
         return res.status(200).json({
-            token: emitirToken(usuario),
-            usuario: { id: usuario._id, nome: usuario.nome, email: usuario.email }
+            token,
+            usuario: {
+                id: usuario._id,
+                nome: usuario.nome,
+                email: usuario.email
+            }
         });
     } catch (err) {
         console.error("Erro no login:", err.message);
-        return res.status(500).json({ erro: "Não foi possível realizar o login." });
+
+        return res.status(500).json({
+            erro: "Não foi possível realizar o login."
+        });
     }
 });
 
@@ -183,10 +198,8 @@ router.post("/redefinir-senha", async (req, res) => {
             return res.status(400).json({ erro: "Informe e-mail, telefone e a nova senha." });
         }
 
-        const erroNovaSenha = validarSenha(novaSenha);
-
-        if (erroNovaSenha) {
-            return res.status(400).json({ erro: erroNovaSenha });
+        if (novaSenha.length < 8) {
+            return res.status(400).json({ erro: "A nova senha deve ter pelo menos 8 caracteres." });
         }
 
         const emailNormalizado = email.trim().toLowerCase();
@@ -195,18 +208,14 @@ router.post("/redefinir-senha", async (req, res) => {
             return res.status(429).json({ erro: "Muitas tentativas. Aguarde alguns minutos e tente novamente." });
         }
 
-        const usuario = await Usuario.findOne({ email: emailNormalizado }).select("+senhaHash +sessaoVersao +tentativasLogin +bloqueadoAte");
+        const usuario = await Usuario.findOne({ email: emailNormalizado }).select("+senhaHash");
         const digitos = soDigitos(telefone);
 
         if (!usuario || digitos.length < 10 || soDigitos(usuario.telefone) !== digitos) {
             return res.status(400).json({ erro: "Os dados informados não conferem com o cadastro." });
         }
 
-        usuario.senhaHash = await hashSenha(novaSenha);
-        usuario.senhaAlteradaEm = new Date();
-        usuario.sessaoVersao = (usuario.sessaoVersao || 0) + 1; // encerra as sessões abertas
-        usuario.tentativasLogin = 0;
-        usuario.bloqueadoAte = undefined;
+        usuario.senhaHash = await bcrypt.hash(novaSenha, 10);
         await usuario.save();
 
         return res.json({ mensagem: "Senha redefinida com sucesso." });

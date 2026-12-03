@@ -20,7 +20,12 @@ const usuariosSchema = new mongoose.Schema(
             objetivo: {type: String, enum: OBJETIVOS},
             nivel: {type: String, enum: NIVEIS},
             alturaCm: {type: Number, min: 50, max: 250},
-            pesoKG: {type: Number, min: 10, max: 400}
+            pesoKG: {type: Number, min: 10, max: 400},
+            frequenciaSemanal: {type: Number, min: 0, max: 7, default: 0},
+            minutosSemanais: {type: Number, min: 0, max: 10080, default: 0},
+            diasDisponiveis: [{type: Number, min: 0, max: 6}],
+            duracaoPreferidaMin: {type: Number, min: 1, max: 600, default: 20},
+            preferenciaPosicao: {type: String, enum: ["sentado", "em_pe", "variada"], default: "variada"}
          },
 
          condicoes: {
@@ -43,14 +48,6 @@ const usuariosSchema = new mongoose.Schema(
             intervaloPausaMin: {type: Number, default: 50, min: 10, max: 250},
             notificacoes: {type: Boolean, default: true},
          },
-
-         // Segurança da conta
-         sessaoVersao: {type: Number, default: 0, select: false},
-         tentativasLogin: {type: Number, default: 0, select: false},
-         bloqueadoAte: {type: Date, select: false},
-         ultimoAcessoEm: {type: Date},
-         acessoAnteriorEm: {type: Date},
-         senhaAlteradaEm: {type: Date},
 
          pushToken: {type: String, select: false}
 
