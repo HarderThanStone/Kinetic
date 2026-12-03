@@ -1,0 +1,104 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+:root {
+  --text: #525252;
+  --text-h: #1a1a1a;
+  --text-w: #ffffff;
+  --bg: #faf8f5;
+  --border: #1a1a1a;
+  --code-bg: #fff7d6;
+  --black-bg: #000000;
+  --accent: #f95e00;
+  --accent-bg: #fbbf00;
+  --accent-border: #1a1a1a;
+  --social-bg: #ffffff;
+  --shadow: 0 6px 0 #1a1a1a;
+
+  --sans: "Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, sans-serif;
+  --heading: "Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--sans);
+  background-color: var(--bg);
+  color: var(--text-h);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 24px;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background-color 0.2s ease;
+  font-family: inherit;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background-color: var(--accent);
+  color: var(--text-h);
+}
+
+.btn-primary:hover {
+  background-color: #d94e00;
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background-color: var(--social-bg);
+  color: var(--text-h);
+}
+
+.btn-secondary:hover {
+  background-color: var(--code-bg);
+}
+
+.card {
+  background-color: var(--social-bg);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.badge {
+  display: inline-block;
+  background-color: var(--accent-bg);
+  color: var(--text-h);
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+}
