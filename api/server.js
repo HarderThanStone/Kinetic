@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import authRouter from "./auth.js";
 import authMiddleware from "./authMiddleware.js";
 import perfilRouter from "./Rotas/perfil.js";
+import appRouter from "./Rotas/app.js";
 
 const app = express();
 
@@ -33,6 +34,7 @@ app.get("/servidor", (req, res) => {
 });
 
 app.use("/perfil", authMiddleware, perfilRouter);
+app.use(authMiddleware, appRouter);
 
 app.use((req, res) => {
     return res.status(404).json({
@@ -55,7 +57,7 @@ try {
 
     console.log("Conectado ao MongoDB");
 
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
         console.log(`API rodando na porta ${PORT}`);
     });
 } catch (err) {

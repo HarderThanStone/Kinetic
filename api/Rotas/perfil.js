@@ -13,8 +13,8 @@ import { pegarCampos, validarLista } from "../utils/validar.js";
 
 const router = express.Router();
 
-const CAMPOS_SIMPLES = ["nome", "telefone", "idade"];
-const CAMPOS_PERFIL = ["objetivo", "nivel", "alturaCm", "pesoKG"];
+const CAMPOS_SIMPLES = ["nome", "telefone", "idade", "cidade"];
+const CAMPOS_PERFIL = ["objetivo", "nivel", "alturaCm", "pesoKG", "frequenciaSemanal", "minutosSemanais", "diasDisponiveis", "duracaoPreferidaMin", "preferenciaPosicao"];
 const CAMPOS_ACESSIBILIDADE = ["fonteMaior", "altoContraste", "leitorDeTela","legendas","reduzirAnimacoes"];
 const CAMPOS_CONFIGURACOES = ["monitoramentoDeTela","limiteDeTelaDiario","intervaloPausaMin","notificacoes"];
 
@@ -37,6 +37,10 @@ function montarAtualizacao(corpo) {
 
   if (typeof atualizacao.nome === "string") {
     atualizacao.nome = atualizacao.nome.trim();
+  }
+
+  if (atualizacao.cidade !== undefined) {
+    atualizacao.cidade = String(atualizacao.cidade).trim().slice(0, 80);
   }
 
   if (atualizacao.telefone !== undefined) {

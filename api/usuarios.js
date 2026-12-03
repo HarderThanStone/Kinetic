@@ -13,12 +13,19 @@ const usuariosSchema = new mongoose.Schema(
         },
         idade: { type: Number, required: true, min: 1, max: 100
         },
+        cidade: { type: String, trim: true, maxlength: 80
+        },
 
          perfil: {
             objetivo: {type: String, enum: OBJETIVOS},
             nivel: {type: String, enum: NIVEIS},
             alturaCm: {type: Number, min: 50, max: 250},
-            pesoKG: {type: Number, min: 10, max: 400}
+            pesoKG: {type: Number, min: 10, max: 400},
+            frequenciaSemanal: {type: Number, min: 0, max: 7, default: 0},
+            minutosSemanais: {type: Number, min: 0, max: 10080, default: 0},
+            diasDisponiveis: [{type: Number, min: 0, max: 6}],
+            duracaoPreferidaMin: {type: Number, min: 1, max: 600, default: 20},
+            preferenciaPosicao: {type: String, enum: ["sentado", "em_pe", "variada"], default: "variada"}
          },
 
          condicoes: {
