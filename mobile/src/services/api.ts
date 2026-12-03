@@ -9,6 +9,10 @@ export class ApiError extends Error {
     super(message);
   }
 }
+let aoExpirar: (() => void) | null = null;
+export function setAoExpirar(fn: (() => void) | null) {
+  aoExpirar = fn;
+}
 export async function token() {
   return SecureStore.getItemAsync(KEY);
 }
@@ -39,7 +43,10 @@ export async function api<T>(
     data = raw ? JSON.parse(raw) : null;
   } catch {}
   if (!r.ok) {
-    if (r.status === 401) await limparToken();
+    if (r.status === 401) {
+      await limparToken();
+      aoExpirar?.();
+    }
     throw new ApiError(r.status, data?.erro || "Falha na comunicação.");
   }
   return data as T;
@@ -52,8 +59,20 @@ export async function login(email: string, senha: string) {
   await guardarToken(d.token);
   return d.usuario;
 }
-export async function cadastro(nome: string, email: string, senha: string) {
-  return api("POST", "/auth/cadastro", { nome, email, senha });
+export async function cadastro(
+  nome: string,
+  email: string,
+  telefone: string,
+  idade: number,
+  senha: string,
+) {
+  return api("POST", "/auth/cadastro", {
+    nome,
+    email,
+    telefone,
+    idade,
+    senha,
+  });
 }
 export async function logout() {
   await limparToken();
