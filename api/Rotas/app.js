@@ -8,7 +8,7 @@ import Exercicios from "../models/Exercicios.js";
 import Usuario from "../usuarios.js";
 import { tratarErro } from "../utils/erros.js";
 import { diaLocal, inicioDoDia, fimDoDia, inicioDaSemana, somarDias, listarDias, diaDaSemana } from "../utils/datas.js";
-import { TIPO_ATIVIDADE, INTENSIDADE, TIPOS_META, PERIODOS_META, TIPOS_LEMBRETE, OBJETIVOS, NIVEIS, DEFICIENCIAS, RESTRICOES, CATEGORIAS_EXERCICIOS, TIPOS_DALTONISMO, TIPOS_CONDICAO_VISUAL, FILTROS_DALTONISMO, TIPOS_DEFICIENCIA_FISICA, FREQUENCIAS_SEMANAIS, MINUTOS_SEMANAIS, DIAS_DISPONIVEIS, DURACOES_PREFERIDAS, POSICOES_PREFERIDAS } from "../constantes.js";
+import { TIPO_ATIVIDADE, INTENSIDADE, TIPOS_META, PERIODOS_META, TIPOS_LEMBRETE, OBJETIVOS, NIVEIS, DEFICIENCIAS, RESTRICOES, CATEGORIAS_EXERCICIOS, TIPOS_DALTONISMO, TIPOS_CONDICAO_VISUAL, FILTROS_DALTONISMO, ROTULOS_OBJETIVOS, ROTULOS_NIVEIS, TIPOS_DEFICIENCIA_FISICA, FREQUENCIAS_SEMANAIS, MINUTOS_SEMANAIS, DIAS_DISPONIVEIS, DURACOES_PREFERIDAS, POSICOES_PREFERIDAS } from "../constantes.js";
 import { CATALOGO_EXERCICIOS, exercicioCompativel, justificativaExercicio } from "../utils/catalogoExercicios.js";
 
 const router = express.Router();
@@ -386,8 +386,8 @@ router.get("/recomendacoes", async (req, res) => {
 });
 
 router.get("/opcoes", (req, res) => res.json({
-  objetivos: OBJETIVOS,
-  niveis: NIVEIS,
+  objetivos: OBJETIVOS.map((id) => [id, ROTULOS_OBJETIVOS[id] || id]),
+  niveis: NIVEIS.map((id) => [id, ROTULOS_NIVEIS[id] || id]),
   deficiencias: DEFICIENCIAS,
   condicoesEspeciais: [...DEFICIENCIAS, "outra"],
   restricoes: RESTRICOES,
