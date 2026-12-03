@@ -1,8 +1,8 @@
+
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
-
 import authRouter from "./auth.js";
 import authMiddleware from "./authMiddleware.js";
 import perfilRouter from "./Rotas/perfil.js";
@@ -14,49 +14,53 @@ app.use(cors());
 app.use(express.json());
 
 app.get("/teste", (req, res) => {
-  res.json({
-    mensagem: "Servidor correto!",
-    porta: process.env.PORT || 3000,
-  });
+    res.json({
+        mensagem: "Servidor correto!",
+        porta: process.env.PORT || 3000
+    });
 });
 
 app.use("/auth", authRouter);
 
-app.get("/servidor", (req, res) => {
-  const conectado = mongoose.connection.readyState === 1;
 
-  return res.json({
-    ok: true,
-    banco: conectado ? "conectado" : "desconectado",
-  });
+
+app.get("/servidor", (req, res) => {
+    const conectado = mongoose.connection.readyState === 1;
+
+    return res.json({
+        ok: true,
+        banco: conectado ? "conectado" : "desconectado"
+    });
 });
 
 app.use("/perfil", authMiddleware, perfilRouter);
 app.use(authMiddleware, appRouter);
 
 app.use((req, res) => {
-  return res.status(404).json({
-    erro: "Rota não encontrada.",
-    metodo: req.method,
-    caminho: req.originalUrl,
-  });
+    return res.status(404).json({
+        erro: "Rota não encontrada.",
+        metodo: req.method,
+        caminho: req.originalUrl
+    });
 });
+
+
 
 const PORT = process.env.PORT || 3000;
 
 try {
-  if (!process.env.MONGO_URI) {
-    throw new Error("MONGO_URI não configurado no arquivo .env");
-  }
+    if (!process.env.MONGO_URI) {
+        throw new Error("MONGO_URI não configurado no arquivo .env");
+    }
 
-  await mongoose.connect(process.env.MONGO_URI);
+    await mongoose.connect(process.env.MONGO_URI);
 
-  console.log("Conectado ao MongoDB");
+    console.log("Conectado ao MongoDB");
 
     app.listen(PORT, "0.0.0.0", () => {
         console.log(`API rodando na porta ${PORT}`);
     });
 } catch (err) {
-  console.error("Erro ao iniciar a API:", err.message);
-  process.exit(1);
+    console.error("Erro ao iniciar a API:", err.message);
+    process.exit(1);
 }

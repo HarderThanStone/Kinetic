@@ -8,7 +8,7 @@ import Exercicios from "../models/Exercicios.js";
 import Usuario from "../usuarios.js";
 import { tratarErro } from "../utils/erros.js";
 import { diaLocal, inicioDoDia, fimDoDia, inicioDaSemana, somarDias, listarDias, diaDaSemana } from "../utils/datas.js";
-import { TIPO_ATIVIDADE, INTENSIDADE, TIPOS_META, PERIODOS_META, TIPOS_LEMBRETE, OBJETIVOS, NIVEIS, DEFICIENCIAS, RESTRICOES, CATEGORIAS_EXERCICIOS, TIPOS_DALTONISMO, TIPOS_DEFICIENCIA_FISICA, FREQUENCIAS_SEMANAIS, MINUTOS_SEMANAIS, DIAS_DISPONIVEIS, DURACOES_PREFERIDAS, POSICOES_PREFERIDAS } from "../constantes.js";
+import { TIPO_ATIVIDADE, INTENSIDADE, TIPOS_META, PERIODOS_META, TIPOS_LEMBRETE, OBJETIVOS, NIVEIS, DEFICIENCIAS, RESTRICOES, CATEGORIAS_EXERCICIOS, TIPOS_DALTONISMO, TIPOS_CONDICAO_VISUAL, FILTROS_DALTONISMO, TIPOS_DEFICIENCIA_FISICA, FREQUENCIAS_SEMANAIS, MINUTOS_SEMANAIS, DIAS_DISPONIVEIS, DURACOES_PREFERIDAS, POSICOES_PREFERIDAS } from "../constantes.js";
 import { CATALOGO_EXERCICIOS, exercicioCompativel, justificativaExercicio } from "../utils/catalogoExercicios.js";
 
 const router = express.Router();
@@ -394,6 +394,8 @@ router.get("/opcoes", (req, res) => res.json({
   atividades: TIPO_ATIVIDADE,
   intensidades: INTENSIDADE,
   tiposDaltonismo: TIPOS_DALTONISMO,
+  tiposCondicaoVisual: TIPOS_CONDICAO_VISUAL,
+  filtrosDaltonismo: FILTROS_DALTONISMO,
   tiposDeficienciaFisica: TIPOS_DEFICIENCIA_FISICA,
   frequenciasSemanais: FREQUENCIAS_SEMANAIS,
   minutosSemanais: MINUTOS_SEMANAIS,

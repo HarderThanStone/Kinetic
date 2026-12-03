@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { DEFICIENCIAS, RESTRICOES, OBJETIVOS, NIVEIS } from "./constantes.js";
+import { DEFICIENCIAS, RESTRICOES, OBJETIVOS, NIVEIS, TIPOS_CONDICAO_VISUAL, FILTROS_DALTONISMO } from "./constantes.js";
 
 const usuariosSchema = new mongoose.Schema(
     {
@@ -32,6 +32,7 @@ const usuariosSchema = new mongoose.Schema(
             deficiencias: [{type: String, enum: DEFICIENCIAS}],
             restricoes: [{type: String, enum: RESTRICOES}],
             observacoes: {type: String, trim: true, maxlength: 500, default: ""},
+            condicaoVisual: {type: String, enum: [...TIPOS_CONDICAO_VISUAL, ""], default: ""},
          },
 
          acessibilidade: {
@@ -39,7 +40,8 @@ const usuariosSchema = new mongoose.Schema(
             altoContraste: {type: Boolean, default: false},
             leitorDeTela: {type: Boolean, default: false},
             legendas: {type: Boolean, default: true},
-            reduzirAnimacoes: {type: Boolean, default: false}
+            reduzirAnimacoes: {type: Boolean, default: false},
+            filtroDaltonismo: {type: String, enum: FILTROS_DALTONISMO, default: "nenhum"}
          },
       
          configuracoes: {

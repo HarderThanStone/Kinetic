@@ -7,7 +7,7 @@ import Rotina from "../models/Rotina.js";
 import Meta from "../models/Metas.js";
 import UsoTela from "../models/UsoTela.js";
 import Lembrete from "../models/Lembrete.js";
-import { DEFICIENCIAS, RESTRICOES } from "../constantes.js";
+import { DEFICIENCIAS, RESTRICOES, TIPOS_CONDICAO_VISUAL } from "../constantes.js";
 import { tratarErro } from "../utils/erros.js";
 import { pegarCampos, validarLista } from "../utils/validar.js";
 
@@ -15,7 +15,7 @@ const router = express.Router();
 
 const CAMPOS_SIMPLES = ["nome", "telefone", "idade", "cidade"];
 const CAMPOS_PERFIL = ["objetivo", "nivel", "alturaCm", "pesoKG", "frequenciaSemanal", "minutosSemanais", "diasDisponiveis", "duracaoPreferidaMin", "preferenciaPosicao"];
-const CAMPOS_ACESSIBILIDADE = ["fonteMaior", "altoContraste", "leitorDeTela","legendas","reduzirAnimacoes"];
+const CAMPOS_ACESSIBILIDADE = ["fonteMaior", "altoContraste", "leitorDeTela","legendas","reduzirAnimacoes","filtroDaltonismo"];
 const CAMPOS_CONFIGURACOES = ["monitoramentoDeTela","limiteDeTelaDiario","intervaloPausaMin","notificacoes"];
 
 function montarAtualizacao(corpo) {
@@ -89,7 +89,7 @@ router.patch("/", async (req, res) => {
 
 router.put("/condicoes", async (req, res) => {
   try {
-    const {deficiencias = [], restricoes = [], observacoes = ""} = req.body || {};
+    const {deficiencias = [], restricoes = [], observacoes = "", condicaoVisual = ""} = req.body || {};
 
     const defs = validarLista(deficiencias, DEFICIENCIAS, "deficiencias");
 
@@ -103,6 +103,10 @@ router.put("/condicoes", async (req, res) => {
       return res.status(400).json({erro: rests.erro});
     }
 
+    if (typeof condicaoVisual !== "string" || (condicaoVisual && !TIPOS_CONDICAO_VISUAL.includes(condicaoVisual))) {
+      return res.status(400).json({erro: "Condição visual inválida."});
+    }
+
     if (typeof observacoes !== "string" ||observacoes.length > 500) {
       return res.status(400).json({erro: "As observações devem ser um texto de até 500 caracteres."});
     }
@@ -114,7 +118,8 @@ router.put("/condicoes", async (req, res) => {
     }
 
     usuario.set({"condicoes.deficiencias": defs.valor, "condicoes.restricoes": rests.valor,
-    "condicoes.observacoes": observacoes.trim() });
+    "condicoes.observacoes": observacoes.trim(),
+    "condicoes.condicaoVisual": defs.valor.includes("visual") ? condicaoVisual : "" });
 
     await usuario.save();
 

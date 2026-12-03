@@ -30,6 +30,8 @@ export const REGEX_HORARIO = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const REGEX_DIA = /^\d{4}-\d{2}-\d{2}$/;
 
 export const TIPOS_DALTONISMO = ["Protanopia", "Deuteranopia", "Tritanopia", "Acromatopsia"];
+export const TIPOS_CONDICAO_VISUAL = ["Baixa visão", "Cegueira", "Daltonismo", "Visão monocular", "Outra condição visual"];
+export const FILTROS_DALTONISMO = ["nenhum", "protanopia", "deuteranopia", "tritanopia", "acromatopsia"];
 export const TIPOS_DEFICIENCIA_FISICA = ["Paraplegia", "Tetraplegia", "Hemiplegia", "Paralisia cerebral", "Mobilidade reduzida", "Nanismo", "Outra deficiência física"];
 export const FREQUENCIAS_SEMANAIS = [0, 1, 2, 3, 4, 5, 6, 7];
 export const MINUTOS_SEMANAIS = [0, 30, 90, 150, 240];
