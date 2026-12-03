@@ -8,7 +8,7 @@ import Exercicios from "../models/Exercicios.js";
 import Usuario from "../usuarios.js";
 import { tratarErro } from "../utils/erros.js";
 import { diaLocal, inicioDoDia, fimDoDia, inicioDaSemana, somarDias, listarDias, diaDaSemana } from "../utils/datas.js";
-import { TIPO_ATIVIDADE, INTENSIDADE, TIPOS_META, PERIODOS_META, TIPOS_LEMBRETE, OBJETIVOS, NIVEIS, DEFICIENCIAS, RESTRICOES, CATEGORIAS_EXERCICIOS } from "../constantes.js";
+import { TIPO_ATIVIDADE, INTENSIDADE, TIPOS_META, PERIODOS_META, TIPOS_LEMBRETE, OBJETIVOS, NIVEIS, DEFICIENCIAS, RESTRICOES, CATEGORIAS_EXERCICIOS, TIPOS_DALTONISMO, TIPOS_DEFICIENCIA_FISICA, FREQUENCIAS_SEMANAIS, MINUTOS_SEMANAIS, DIAS_DISPONIVEIS, DURACOES_PREFERIDAS, POSICOES_PREFERIDAS } from "../constantes.js";
 import { CATALOGO_EXERCICIOS, exercicioCompativel, justificativaExercicio } from "../utils/catalogoExercicios.js";
 
 const router = express.Router();
@@ -64,29 +64,6 @@ async function validarItensRotina(usuarioId, itens) {
     .map((item) => porId.get(String(item.exercicios)) || porNome.get(item.nome) || (item.nome === "Caminhada" ? porNome.get("Caminhada leve") : null))
     .filter((item) => item && !exercicioCompativel(item, condicoes));
   return incompatveis.length ? "A rotina contém exercício incompatível com as condições informadas no seu perfil." : null;
-}
-
-function diferencaDias(a, b) {
-  return Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000);
-}
-
-function inatividadeDoUsuario(atividades, hoje) {
-  const ultima = atividades.reduce((maior, item) => (!maior || item.data > maior ? item.data : maior), null);
-  if (!ultima) return { diasSemAtividade: null, ultimaAtividade: null, nivel: "atencao", mensagem: "Você ainda não registrou atividades. Comece com uma pausa ativa de poucos minutos." };
-  const dias = Math.max(0, diferencaDias(hoje, diaLocal(ultima)));
-  const nivel = dias >= 3 ? "alerta" : dias === 2 ? "atencao" : "ok";
-  const mensagem = dias === 0 ? "Você já se movimentou hoje. Continue assim!" : dias === 1 ? "Você não registrou atividade hoje ainda." : `Você está há ${dias} dias sem registrar atividade. Que tal uma pausa ativa de 3 minutos?`;
-  return { diasSemAtividade: dias, ultimaAtividade: ultima, nivel, mensagem };
-}
-
-function inatividadeDoPeriodo(porDia) {
-  let atual = 0;
-  let maior = 0;
-  for (const item of porDia) {
-    atual = item.minutos === 0 ? atual + 1 : 0;
-    maior = Math.max(maior, atual);
-  }
-  return { diasInativos: porDia.filter((item) => item.minutos === 0).length, maiorInatividadeDias: maior };
 }
 
 function metaMinutos(metas) {
@@ -319,7 +296,7 @@ router.get("/progresso/resumo", async (req, res) => {
       cursor = somarDias(cursor, -1);
     }
     const alvo = metaMinutos(metas);
-    return res.json({ dia: hoje, minutosHoje, quantidadeHoje: atividadesHoje.length, metaMinutos: alvo, percentual: Math.min(100, Math.round((minutosHoje / alvo) * 100)), pausas: tela?.pausas || 0, duracaoPausasMin: tela?.duracaoPausasMin || 0, sedentarioMin: tela?.sedentarioMin ?? null, pausasMeta: pausasRotina.total, tempoTelaMin: tela?.minutos || 0, tempoTelaLimite: metaTela?.valorAlvo || cfgUsuario?.configuracoes?.limiteDeTelaDiario || 240, diasAtivos: dias.size, sequencia, conquistas: conquistas(minutosHoje, dias.size, todasAtividades.length), proximasPausas: pausasRotina.lista, inatividade: inatividadeDoUsuario(todasAtividades, hoje), atividades: atividadesHoje });
+    return res.json({ dia: hoje, minutosHoje, quantidadeHoje: atividadesHoje.length, metaMinutos: alvo, percentual: Math.min(100, Math.round((minutosHoje / alvo) * 100)), pausas: tela?.pausas || 0, duracaoPausasMin: tela?.duracaoPausasMin || 0, sedentarioMin: tela?.sedentarioMin ?? null, pausasMeta: pausasRotina.total, tempoTelaMin: tela?.minutos || 0, tempoTelaLimite: metaTela?.valorAlvo || cfgUsuario?.configuracoes?.limiteDeTelaDiario || 240, diasAtivos: dias.size, sequencia, conquistas: conquistas(minutosHoje, dias.size, todasAtividades.length), proximasPausas: pausasRotina.lista, atividades: atividadesHoje });
   } catch (err) {
     return tratarErro(res, err, "Não foi possível calcular o progresso.");
   }
@@ -338,7 +315,7 @@ router.get("/progresso/historico", async (req, res) => {
       const uso = tela.find((item) => item.dia === dia);
       return { dia, minutos: itens.reduce((total, item) => total + item.duracaoMin, 0), quantidade: itens.length, tempoTelaMin: uso?.minutos || 0, pausas: uso?.pausas || 0, duracaoPausasMin: uso?.duracaoPausasMin || 0, sedentarioMin: uso?.sedentarioMin ?? null };
     });
-    return res.json({ periodo, dias: porDia, atividades, totalMinutos: porDia.reduce((total, item) => total + item.minutos, 0), totalTela: porDia.reduce((total, item) => total + item.tempoTelaMin, 0), totalPausas: porDia.reduce((total, item) => total + item.pausas, 0), totalDuracaoPausas: porDia.reduce((total, item) => total + item.duracaoPausasMin, 0), deslocamento, ...inatividadeDoPeriodo(porDia) });
+    return res.json({ periodo, dias: porDia, atividades, totalMinutos: porDia.reduce((total, item) => total + item.minutos, 0), totalTela: porDia.reduce((total, item) => total + item.tempoTelaMin, 0), totalPausas: porDia.reduce((total, item) => total + item.pausas, 0), totalDuracaoPausas: porDia.reduce((total, item) => total + item.duracaoPausasMin, 0), deslocamento });
   } catch (err) {
     return tratarErro(res, err, "Não foi possível carregar o histórico.");
   }
@@ -365,8 +342,11 @@ router.get("/exercicios", async (req, res) => {
       .map((item) => ({ ...item, compatibilidade: justificativaExercicio(item, condicoes) }))
       .sort((a, b) => {
         const alvo = usuario.perfil?.objetivo || "reduzir_sedentarismo";
+        const posicao = usuario.perfil?.preferenciaPosicao;
+        const duracao = usuario.perfil?.duracaoPreferidaMin || 20;
         const pontos = (item) => (item.objetivos || []).includes(alvo) ? 2 : (item.objetivos || []).includes("reduzir_sedentarismo") ? 1 : 0;
-        return pontos(b) - pontos(a) || a.duracaoMin - b.duracaoMin;
+        const ajustePosicao = (item) => posicao && posicao !== "variada" && item.posicao === posicao ? 1 : 0;
+        return pontos(b) - pontos(a) || ajustePosicao(b) - ajustePosicao(a) || Math.abs(a.duracaoMin - duracao) - Math.abs(b.duracaoMin - duracao);
       });
 
     return res.json({
@@ -405,6 +385,21 @@ router.get("/recomendacoes", async (req, res) => {
   }
 });
 
-router.get("/opcoes", (req, res) => res.json({ objetivos: OBJETIVOS, niveis: NIVEIS, deficiencias: DEFICIENCIAS, restricoes: RESTRICOES, atividades: TIPO_ATIVIDADE, intensidades: INTENSIDADE }));
+router.get("/opcoes", (req, res) => res.json({
+  objetivos: OBJETIVOS,
+  niveis: NIVEIS,
+  deficiencias: DEFICIENCIAS,
+  condicoesEspeciais: [...DEFICIENCIAS, "outra"],
+  restricoes: RESTRICOES,
+  atividades: TIPO_ATIVIDADE,
+  intensidades: INTENSIDADE,
+  tiposDaltonismo: TIPOS_DALTONISMO,
+  tiposDeficienciaFisica: TIPOS_DEFICIENCIA_FISICA,
+  frequenciasSemanais: FREQUENCIAS_SEMANAIS,
+  minutosSemanais: MINUTOS_SEMANAIS,
+  diasDisponiveis: DIAS_DISPONIVEIS,
+  duracoesPreferidas: DURACOES_PREFERIDAS,
+  posicoesPreferidas: POSICOES_PREFERIDAS
+}));
 
 export default router;

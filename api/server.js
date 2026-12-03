@@ -2,8 +2,6 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import helmet from "helmet";
-import rateLimit from "express-rate-limit";
 import mongoose from "mongoose";
 import authRouter from "./auth.js";
 import authMiddleware from "./authMiddleware.js";
@@ -12,23 +10,8 @@ import appRouter from "./Rotas/app.js";
 
 const app = express();
 
-app.set("trust proxy", 1); // o Render fica atrás de um proxy
-app.use(helmet());
 app.use(cors());
-app.use(express.json({ limit: "100kb" }));
-
-const limite = (janelaMin, max, erro) => rateLimit({
-    windowMs: janelaMin * 60 * 1000,
-    max,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { erro }
-});
-
-app.use(limite(15, 600, "Muitas requisições. Aguarde alguns minutos."));
-app.use("/auth/login", limite(15, 30, "Muitas tentativas de login. Aguarde alguns minutos."));
-app.use("/auth/cadastro", limite(60, 20, "Muitos cadastros deste endereço. Tente mais tarde."));
-app.use("/auth/redefinir-senha", limite(15, 15, "Muitas tentativas. Aguarde alguns minutos."));
+app.use(express.json());
 
 app.get("/teste", (req, res) => {
     res.json({

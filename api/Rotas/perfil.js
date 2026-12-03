@@ -10,13 +10,11 @@ import Lembrete from "../models/Lembrete.js";
 import { DEFICIENCIAS, RESTRICOES } from "../constantes.js";
 import { tratarErro } from "../utils/erros.js";
 import { pegarCampos, validarLista } from "../utils/validar.js";
-import { validarSenha, hashSenha } from "../utils/senha.js";
-import { emitirToken } from "../utils/token.js";
 
 const router = express.Router();
 
 const CAMPOS_SIMPLES = ["nome", "telefone", "idade", "cidade"];
-const CAMPOS_PERFIL = ["objetivo", "nivel", "alturaCm", "pesoKG"];
+const CAMPOS_PERFIL = ["objetivo", "nivel", "alturaCm", "pesoKG", "frequenciaSemanal", "minutosSemanais", "diasDisponiveis", "duracaoPreferidaMin", "preferenciaPosicao"];
 const CAMPOS_ACESSIBILIDADE = ["fonteMaior", "altoContraste", "leitorDeTela","legendas","reduzirAnimacoes"];
 const CAMPOS_CONFIGURACOES = ["monitoramentoDeTela","limiteDeTelaDiario","intervaloPausaMin","notificacoes"];
 
@@ -134,51 +132,27 @@ router.patch("/senha", async (req, res) => {
       return res.status(400).json({erro: "Informe a senha atual e a nova senha."});
     }
 
-    const erroSenha = validarSenha(novaSenha);
-
-    if (erroSenha) {
-      return res.status(400).json({ erro: erroSenha });
+    if (typeof novaSenha !== "string" || novaSenha.length < 8) {
+      return res.status(400).json({erro: "A nova senha deve ter pelo menos 8 caracteres." });
     }
 
-    if (novaSenha === senhaAtual) {
-      return res.status(400).json({ erro: "A nova senha deve ser diferente da senha atual." });
-    }
-
-    const usuario = await Usuario.findById(req.usuario.sub).select("+senhaHash +sessaoVersao");
+    const usuario = await Usuario.findById( req.usuario.sub).select("+senhaHash");
 
     if (!usuario) {
-      return res.status(404).json({ erro: "Usuário não encontrado."});
+        return res.status(404).json({ erro: "Usuário não encontrado."});
     }
 
-    const confere = await bcrypt.compare(senhaAtual, usuario.senhaHash);
+    const confere = await bcrypt.compare( senhaAtual,usuario.senhaHash);
 
-    if (!confere) {
-      return res.status(403).json({ erro: "A senha atual está incorreta."});
+    if (!confere) {return res.status(401).json({ erro: "A senha atual está incorreta."});
     }
 
-    usuario.senhaHash = await hashSenha(novaSenha);
-    usuario.senhaAlteradaEm = new Date();
-    usuario.sessaoVersao = (usuario.sessaoVersao || 0) + 1;
+    usuario.senhaHash = await bcrypt.hash(novaSenha, 10);
     await usuario.save();
 
-    // Devolve um token novo para manter este aparelho conectado; os demais são desconectados.
-    return res.json({ mensagem: "Senha alterada com sucesso.", token: emitirToken(usuario) });
+    return res.json({mensagem: "Senha alterada com sucesso."});
   } catch (err) {
-    return tratarErro(res, err, "Não foi possível alterar a senha.");
-  }
-});
-
-router.post("/sair-todos", async (req, res) => {
-  try {
-    const usuario = await Usuario.findByIdAndUpdate(req.usuario.sub, { $inc: { sessaoVersao: 1 } }, { new: true }).select("+sessaoVersao email");
-
-    if (!usuario) {
-      return res.status(404).json({ erro: "Usuário não encontrado." });
-    }
-
-    return res.json({ mensagem: "Os outros dispositivos foram desconectados.", token: emitirToken(usuario) });
-  } catch (err) {
-    return tratarErro(res, err, "Não foi possível encerrar as sessões.");
+    return tratarErro( res, err,"Não foi possível alterar a senha.");
   }
 });
 
@@ -203,7 +177,7 @@ router.delete("/", async (req, res) => {
     const confere = await bcrypt.compare(senha, usuario.senhaHash);
 
     if (!confere) {
-      return res.status(403).json({ erro: "Senha incorreta. A conta não foi excluída."});
+      return res.status(401).json({ erro: "Senha incorreta. A conta não foi excluída."});
     }
 
     const filtro = {usuario: usuario._id};
