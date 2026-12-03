@@ -49,6 +49,46 @@ function proximasPausasDaRotina(rotina) {
   return { lista: seguintes.slice(0, 2), total: pausas.length };
 }
 
+async function validarItensRotina(usuarioId, itens) {
+  const usuario = await Usuario.findById(usuarioId).select("condicoes").lean();
+  const condicoes = {
+    deficiencias: usuario?.condicoes?.deficiencias || [],
+    restricoes: usuario?.condicoes?.restricoes || []
+  };
+  const ids = itens.map((item) => item.exercicios).filter(Boolean);
+  const cadastrados = ids.length ? await Exercicios.find({ _id: { $in: ids } }).lean() : [];
+  const porId = new Map(cadastrados.map((item) => [String(item._id), item]));
+  const porNome = new Map([...CATALOGO_EXERCICIOS, ...cadastrados].map((item) => [item.nome, item]));
+  const incompatveis = itens
+    .filter((item) => !item.nome?.startsWith("Pausa"))
+    .map((item) => porId.get(String(item.exercicios)) || porNome.get(item.nome) || (item.nome === "Caminhada" ? porNome.get("Caminhada leve") : null))
+    .filter((item) => item && !exercicioCompativel(item, condicoes));
+  return incompatveis.length ? "A rotina contém exercício incompatível com as condições informadas no seu perfil." : null;
+}
+
+function diferencaDias(a, b) {
+  return Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000);
+}
+
+function inatividadeDoUsuario(atividades, hoje) {
+  const ultima = atividades.reduce((maior, item) => (!maior || item.data > maior ? item.data : maior), null);
+  if (!ultima) return { diasSemAtividade: null, ultimaAtividade: null, nivel: "atencao", mensagem: "Você ainda não registrou atividades. Comece com uma pausa ativa de poucos minutos." };
+  const dias = Math.max(0, diferencaDias(hoje, diaLocal(ultima)));
+  const nivel = dias >= 3 ? "alerta" : dias === 2 ? "atencao" : "ok";
+  const mensagem = dias === 0 ? "Você já se movimentou hoje. Continue assim!" : dias === 1 ? "Você não registrou atividade hoje ainda." : `Você está há ${dias} dias sem registrar atividade. Que tal uma pausa ativa de 3 minutos?`;
+  return { diasSemAtividade: dias, ultimaAtividade: ultima, nivel, mensagem };
+}
+
+function inatividadeDoPeriodo(porDia) {
+  let atual = 0;
+  let maior = 0;
+  for (const item of porDia) {
+    atual = item.minutos === 0 ? atual + 1 : 0;
+    maior = Math.max(maior, atual);
+  }
+  return { diasInativos: porDia.filter((item) => item.minutos === 0).length, maiorInatividadeDias: maior };
+}
+
 function metaMinutos(metas) {
   const meta = metas.find((item) => item.tipo === "minutos_atividade" && item.periodo === "diario");
   return meta?.valorAlvo || 30;
@@ -141,6 +181,8 @@ router.post("/rotinas", async (req, res) => {
   try {
     const { nome, dias = [], horario, itens = [] } = req.body || {};
     if (!nome?.trim() || !itens.length) return res.status(400).json({ erro: "Informe um nome e pelo menos uma atividade para a rotina." });
+    const erroCompatibilidade = await validarItensRotina(req.usuario.sub, itens);
+    if (erroCompatibilidade) return res.status(400).json({ erro: erroCompatibilidade });
     const rotina = await Rotina.create({ usuario: req.usuario.sub, nome: nome.trim(), dias: listaInteiros(dias), horario, itens });
     return res.status(201).json(rotina);
   } catch (err) {
@@ -152,6 +194,11 @@ router.patch("/rotinas/:id", async (req, res) => {
   try {
     const dados = { ...req.body };
     if (dados.dias !== undefined) dados.dias = listaInteiros(dados.dias);
+    if (dados.itens !== undefined) {
+      if (!Array.isArray(dados.itens) || !dados.itens.length) return res.status(400).json({ erro: "A rotina precisa ter pelo menos um exercício ou pausa." });
+      const erroCompatibilidade = await validarItensRotina(req.usuario.sub, dados.itens);
+      if (erroCompatibilidade) return res.status(400).json({ erro: erroCompatibilidade });
+    }
     const item = await Rotina.findOneAndUpdate({ _id: req.params.id, usuario: req.usuario.sub }, dados, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ erro: "Rotina não encontrada." });
     return res.json(item);
@@ -272,7 +319,7 @@ router.get("/progresso/resumo", async (req, res) => {
       cursor = somarDias(cursor, -1);
     }
     const alvo = metaMinutos(metas);
-    return res.json({ dia: hoje, minutosHoje, quantidadeHoje: atividadesHoje.length, metaMinutos: alvo, percentual: Math.min(100, Math.round((minutosHoje / alvo) * 100)), pausas: tela?.pausas || 0, duracaoPausasMin: tela?.duracaoPausasMin || 0, sedentarioMin: tela?.sedentarioMin ?? null, pausasMeta: pausasRotina.total, tempoTelaMin: tela?.minutos || 0, tempoTelaLimite: metaTela?.valorAlvo || cfgUsuario?.configuracoes?.limiteDeTelaDiario || 240, diasAtivos: dias.size, sequencia, conquistas: conquistas(minutosHoje, dias.size, todasAtividades.length), proximasPausas: pausasRotina.lista, atividades: atividadesHoje });
+    return res.json({ dia: hoje, minutosHoje, quantidadeHoje: atividadesHoje.length, metaMinutos: alvo, percentual: Math.min(100, Math.round((minutosHoje / alvo) * 100)), pausas: tela?.pausas || 0, duracaoPausasMin: tela?.duracaoPausasMin || 0, sedentarioMin: tela?.sedentarioMin ?? null, pausasMeta: pausasRotina.total, tempoTelaMin: tela?.minutos || 0, tempoTelaLimite: metaTela?.valorAlvo || cfgUsuario?.configuracoes?.limiteDeTelaDiario || 240, diasAtivos: dias.size, sequencia, conquistas: conquistas(minutosHoje, dias.size, todasAtividades.length), proximasPausas: pausasRotina.lista, inatividade: inatividadeDoUsuario(todasAtividades, hoje), atividades: atividadesHoje });
   } catch (err) {
     return tratarErro(res, err, "Não foi possível calcular o progresso.");
   }
@@ -291,7 +338,7 @@ router.get("/progresso/historico", async (req, res) => {
       const uso = tela.find((item) => item.dia === dia);
       return { dia, minutos: itens.reduce((total, item) => total + item.duracaoMin, 0), quantidade: itens.length, tempoTelaMin: uso?.minutos || 0, pausas: uso?.pausas || 0, duracaoPausasMin: uso?.duracaoPausasMin || 0, sedentarioMin: uso?.sedentarioMin ?? null };
     });
-    return res.json({ periodo, dias: porDia, atividades, totalMinutos: porDia.reduce((total, item) => total + item.minutos, 0), totalTela: porDia.reduce((total, item) => total + item.tempoTelaMin, 0), totalPausas: porDia.reduce((total, item) => total + item.pausas, 0), totalDuracaoPausas: porDia.reduce((total, item) => total + item.duracaoPausasMin, 0), deslocamento });
+    return res.json({ periodo, dias: porDia, atividades, totalMinutos: porDia.reduce((total, item) => total + item.minutos, 0), totalTela: porDia.reduce((total, item) => total + item.tempoTelaMin, 0), totalPausas: porDia.reduce((total, item) => total + item.pausas, 0), totalDuracaoPausas: porDia.reduce((total, item) => total + item.duracaoPausasMin, 0), deslocamento, ...inatividadeDoPeriodo(porDia) });
   } catch (err) {
     return tratarErro(res, err, "Não foi possível carregar o histórico.");
   }
@@ -315,7 +362,12 @@ router.get("/exercicios", async (req, res) => {
       .filter((item) => niveisPermitidos.includes(item.nivel))
       .filter((item) => !categoria || item.categoria === categoria)
       .filter((item) => exercicioCompativel(item, condicoes))
-      .map((item) => ({ ...item, compatibilidade: justificativaExercicio(item, condicoes) }));
+      .map((item) => ({ ...item, compatibilidade: justificativaExercicio(item, condicoes) }))
+      .sort((a, b) => {
+        const alvo = usuario.perfil?.objetivo || "reduzir_sedentarismo";
+        const pontos = (item) => (item.objetivos || []).includes(alvo) ? 2 : (item.objetivos || []).includes("reduzir_sedentarismo") ? 1 : 0;
+        return pontos(b) - pontos(a) || a.duracaoMin - b.duracaoMin;
+      });
 
     return res.json({
       nivel,
@@ -323,6 +375,7 @@ router.get("/exercicios", async (req, res) => {
       deficiencias: condicoes.deficiencias,
       restricoes: condicoes.restricoes,
       observacao: "A lista considera as condições informadas no seu perfil. Ela é educativa e não substitui avaliação de um profissional de saúde.",
+      recomendacoes: itens.slice(0, 3),
       itens,
       total: itens.length
     });

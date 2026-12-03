@@ -23,11 +23,18 @@ export default async function authMiddleware(req, res, next) {
             audience: "kinetic-app"
         });
 
-        const existe = await Usuario.exists({ _id: payload.sub });
+        const conta = await Usuario.findById(payload.sub).select("+sessaoVersao").lean();
 
-        if(!existe) {
+        if(!conta) {
             return res.status(401).json({
                 erro: "Conta não foi encontrada. Faça login novamente."
+            });
+        }
+
+        // Tokens antigos (sem "v") equivalem à versão 0; trocar a senha ou encerrar sessões invalida os demais.
+        if ((payload.v ?? 0) !== (conta.sessaoVersao ?? 0)) {
+            return res.status(401).json({
+                erro: "Sua sessão foi encerrada. Faça login novamente."
             });
         }
 

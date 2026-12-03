@@ -44,6 +44,14 @@ const usuariosSchema = new mongoose.Schema(
             notificacoes: {type: Boolean, default: true},
          },
 
+         // Segurança da conta
+         sessaoVersao: {type: Number, default: 0, select: false},
+         tentativasLogin: {type: Number, default: 0, select: false},
+         bloqueadoAte: {type: Date, select: false},
+         ultimoAcessoEm: {type: Date},
+         acessoAnteriorEm: {type: Date},
+         senhaAlteradaEm: {type: Date},
+
          pushToken: {type: String, select: false}
 
     },
